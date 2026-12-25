@@ -1,0 +1,388 @@
+{
+  "project": "CorridorFit (Corridor Infrastructure Spacing \u2014 Option 3)",
+  "python_version": "3.14.0",
+  "runs_per_case": 5,
+  "linear_cap": 5000,
+  "m_main": 50000,
+  "position_cases": [
+    {
+      "case": "1%",
+      "m_positions": 50000,
+      "k_units": 101,
+      "lo": 1,
+      "hi": 1000000,
+      "true_x_star": 10000,
+      "pct_of_range": 1.0,
+      "binary": {
+        "status": "OPTIMAL",
+        "optimal": 10000,
+        "calls": 21,
+        "avg_ms": 43.523,
+        "p95_check_ms": 2.6001,
+        "avg_check_ms": 2.0698,
+        "solves_per_sec": 22.98
+      },
+      "exponential": {
+        "status": "OPTIMAL",
+        "optimal": 10000,
+        "calls": 29,
+        "avg_ms": 43.43,
+        "p95_check_ms": 2.713,
+        "avg_check_ms": 1.4958,
+        "solves_per_sec": 23.03
+      },
+      "linear": {
+        "status": "CAPPED",
+        "optimal": null,
+        "calls": 5000,
+        "avg_ms": 12566.161,
+        "p95_check_ms": 4.146,
+        "avg_check_ms": 2.5113,
+        "solves_per_sec": 0.08,
+        "true_calls_needed": 10001,
+        "projected_total_ms": 25115.51,
+        "capped": true
+      },
+      "check_speedup": 476.2,
+      "check_reduction_pct": 99.79
+    },
+    {
+      "case": "50%",
+      "m_positions": 50000,
+      "k_units": 3,
+      "lo": 1,
+      "hi": 1000000,
+      "true_x_star": 500000,
+      "pct_of_range": 50.0,
+      "binary": {
+        "status": "OPTIMAL",
+        "optimal": 500000,
+        "calls": 21,
+        "avg_ms": 46.458,
+        "p95_check_ms": 2.9099,
+        "avg_check_ms": 2.208,
+        "solves_per_sec": 21.52
+      },
+      "exponential": {
+        "status": "OPTIMAL",
+        "optimal": 500000,
+        "calls": 39,
+        "avg_ms": 70.064,
+        "p95_check_ms": 4.2461,
+        "avg_check_ms": 1.7921,
+        "solves_per_sec": 14.27
+      },
+      "linear": {
+        "status": "CAPPED",
+        "optimal": null,
+        "calls": 5000,
+        "avg_ms": 1187.507,
+        "p95_check_ms": 0.4845,
+        "avg_check_ms": 0.237,
+        "solves_per_sec": 0.84,
+        "true_calls_needed": 500001,
+        "projected_total_ms": 118500.24,
+        "capped": true
+      },
+      "check_speedup": 23809.6,
+      "check_reduction_pct": 99.9958
+    },
+    {
+      "case": "99%",
+      "m_positions": 50000,
+      "k_units": 2,
+      "lo": 1,
+      "hi": 1000000,
+      "true_x_star": 990000,
+      "pct_of_range": 99.0,
+      "binary": {
+        "status": "OPTIMAL",
+        "optimal": 990000,
+        "calls": 21,
+        "avg_ms": 42.783,
+        "p95_check_ms": 2.5528,
+        "avg_check_ms": 2.0353,
+        "solves_per_sec": 23.37
+      },
+      "exponential": {
+        "status": "OPTIMAL",
+        "optimal": 990000,
+        "calls": 41,
+        "avg_ms": 53.911,
+        "p95_check_ms": 2.3996,
+        "avg_check_ms": 1.3133,
+        "solves_per_sec": 18.55
+      },
+      "linear": {
+        "status": "CAPPED",
+        "optimal": null,
+        "calls": 5000,
+        "avg_ms": 583.159,
+        "p95_check_ms": 0.2419,
+        "avg_check_ms": 0.1163,
+        "solves_per_sec": 1.71,
+        "true_calls_needed": 990001,
+        "projected_total_ms": 115137.12,
+        "capped": true
+      },
+      "check_speedup": 47142.9,
+      "check_reduction_pct": 99.9979
+    }
+  ],
+  "range_sweep": [
+    {
+      "range_hi": 100,
+      "m_positions": 50,
+      "target_x_star": 50,
+      "theoretical_max_binary": 8,
+      "binary": {
+        "status": "OPTIMAL",
+        "optimal": 50,
+        "calls": 8,
+        "avg_ms": 0.015,
+        "p95_check_ms": 0.0018,
+        "avg_check_ms": 0.0016,
+        "solves_per_sec": 65104.16
+      },
+      "exponential": {
+        "status": "OPTIMAL",
+        "optimal": 50,
+        "calls": 13,
+        "avg_ms": 0.021,
+        "p95_check_ms": 0.0018,
+        "avg_check_ms": 0.0013,
+        "solves_per_sec": 48215.97
+      },
+      "linear": {
+        "status": "OPTIMAL",
+        "optimal": 50,
+        "calls": 51,
+        "avg_ms": 0.082,
+        "p95_check_ms": 0.0018,
+        "avg_check_ms": 0.0015,
+        "solves_per_sec": 12204.05,
+        "true_calls_needed": 51,
+        "projected_total_ms": 0.082,
+        "capped": false
+      },
+      "check_speedup": 6.4
+    },
+    {
+      "range_hi": 1000,
+      "m_positions": 500,
+      "target_x_star": 500,
+      "theoretical_max_binary": 11,
+      "binary": {
+        "status": "OPTIMAL",
+        "optimal": 500,
+        "calls": 11,
+        "avg_ms": 0.243,
+        "p95_check_ms": 0.0265,
+        "avg_check_ms": 0.0215,
+        "solves_per_sec": 4116.24
+      },
+      "exponential": {
+        "status": "OPTIMAL",
+        "optimal": 500,
+        "calls": 19,
+        "avg_ms": 0.262,
+        "p95_check_ms": 0.0268,
+        "avg_check_ms": 0.0132,
+        "solves_per_sec": 3821.17
+      },
+      "linear": {
+        "status": "OPTIMAL",
+        "optimal": 500,
+        "calls": 501,
+        "avg_ms": 8.515,
+        "p95_check_ms": 0.0217,
+        "avg_check_ms": 0.0168,
+        "solves_per_sec": 117.44,
+        "true_calls_needed": 501,
+        "projected_total_ms": 8.515,
+        "capped": false
+      },
+      "check_speedup": 45.5
+    },
+    {
+      "range_hi": 10000,
+      "m_positions": 5000,
+      "target_x_star": 5000,
+      "theoretical_max_binary": 15,
+      "binary": {
+        "status": "OPTIMAL",
+        "optimal": 5000,
+        "calls": 15,
+        "avg_ms": 3.06,
+        "p95_check_ms": 0.2744,
+        "avg_check_ms": 0.2029,
+        "solves_per_sec": 326.79
+      },
+      "exponential": {
+        "status": "OPTIMAL",
+        "optimal": 5000,
+        "calls": 27,
+        "avg_ms": 3.203,
+        "p95_check_ms": 0.2156,
+        "avg_check_ms": 0.118,
+        "solves_per_sec": 312.19
+      },
+      "linear": {
+        "status": "CAPPED",
+        "optimal": null,
+        "calls": 5000,
+        "avg_ms": 843.912,
+        "p95_check_ms": 0.298,
+        "avg_check_ms": 0.1684,
+        "solves_per_sec": 1.18,
+        "true_calls_needed": 5001,
+        "projected_total_ms": 842.17,
+        "capped": true
+      },
+      "check_speedup": 333.4
+    },
+    {
+      "range_hi": 100000,
+      "m_positions": 50000,
+      "target_x_star": 50000,
+      "theoretical_max_binary": 18,
+      "binary": {
+        "status": "OPTIMAL",
+        "optimal": 50000,
+        "calls": 18,
+        "avg_ms": 39.708,
+        "p95_check_ms": 3.499,
+        "avg_check_ms": 2.2025,
+        "solves_per_sec": 25.18
+      },
+      "exponential": {
+        "status": "OPTIMAL",
+        "optimal": 50000,
+        "calls": 33,
+        "avg_ms": 45.933,
+        "p95_check_ms": 3.424,
+        "avg_check_ms": 1.3886,
+        "solves_per_sec": 21.77
+      },
+      "linear": {
+        "status": "CAPPED",
+        "optimal": null,
+        "calls": 5000,
+        "avg_ms": 1155.762,
+        "p95_check_ms": 0.4682,
+        "avg_check_ms": 0.2307,
+        "solves_per_sec": 0.87,
+        "true_calls_needed": 50001,
+        "projected_total_ms": 11535.23,
+        "capped": true
+      },
+      "check_speedup": 2777.8
+    },
+    {
+      "range_hi": 1000000,
+      "m_positions": 50000,
+      "target_x_star": 500000,
+      "theoretical_max_binary": 21,
+      "binary": {
+        "status": "OPTIMAL",
+        "optimal": 500000,
+        "calls": 21,
+        "avg_ms": 42.272,
+        "p95_check_ms": 2.3903,
+        "avg_check_ms": 2.0112,
+        "solves_per_sec": 23.66
+      },
+      "exponential": {
+        "status": "OPTIMAL",
+        "optimal": 500000,
+        "calls": 39,
+        "avg_ms": 54.998,
+        "p95_check_ms": 2.9566,
+        "avg_check_ms": 1.4083,
+        "solves_per_sec": 18.18
+      },
+      "linear": {
+        "status": "CAPPED",
+        "optimal": null,
+        "calls": 5000,
+        "avg_ms": 1550.247,
+        "p95_check_ms": 0.7426,
+        "avg_check_ms": 0.3093,
+        "solves_per_sec": 0.65,
+        "true_calls_needed": 500001,
+        "projected_total_ms": 154650.31,
+        "capped": true
+      },
+      "check_speedup": 23809.6
+    }
+  ],
+  "item_sweep": [
+    {
+      "m_positions": 1000,
+      "target_x_star": 500000,
+      "binary": {
+        "status": "OPTIMAL",
+        "optimal": 500000,
+        "calls": 21,
+        "avg_ms": 1.735,
+        "p95_check_ms": 0.0953,
+        "avg_check_ms": 0.0806,
+        "solves_per_sec": 576.34
+      },
+      "exponential": {
+        "status": "OPTIMAL",
+        "optimal": 500000,
+        "calls": 39,
+        "avg_ms": 2.613,
+        "p95_check_ms": 0.1027,
+        "avg_check_ms": 0.0653,
+        "solves_per_sec": 382.64
+      }
+    },
+    {
+      "m_positions": 10000,
+      "target_x_star": 500000,
+      "binary": {
+        "status": "OPTIMAL",
+        "optimal": 500000,
+        "calls": 21,
+        "avg_ms": 20.521,
+        "p95_check_ms": 1.2678,
+        "avg_check_ms": 0.9661,
+        "solves_per_sec": 48.73
+      },
+      "exponential": {
+        "status": "OPTIMAL",
+        "optimal": 500000,
+        "calls": 39,
+        "avg_ms": 27.345,
+        "p95_check_ms": 1.3598,
+        "avg_check_ms": 0.6957,
+        "solves_per_sec": 36.57
+      }
+    },
+    {
+      "m_positions": 50000,
+      "target_x_star": 500000,
+      "binary": {
+        "status": "OPTIMAL",
+        "optimal": 500000,
+        "calls": 21,
+        "avg_ms": 102.042,
+        "p95_check_ms": 6.3083,
+        "avg_check_ms": 4.8483,
+        "solves_per_sec": 9.8
+      },
+      "exponential": {
+        "status": "OPTIMAL",
+        "optimal": 500000,
+        "calls": 39,
+        "avg_ms": 73.842,
+        "p95_check_ms": 4.0201,
+        "avg_check_ms": 1.8895,
+        "solves_per_sec": 13.54
+      }
+    }
+  ],
+  "elapsed_sec": 109.53
+}
