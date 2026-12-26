@@ -33,7 +33,7 @@ class TabErrorBoundary extends Component {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("optimizer");
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => typeof window !== "undefined" && window.innerWidth < 1024);
   const [dark, setDark] = useState(() => localStorage.getItem("corridorfit_theme") !== "light");
   const [health, setHealth] = useState(null);
   const [storageWarning, setStorageWarning] = useState("");
@@ -42,9 +42,19 @@ export default function App() {
   const [lastResult, setLastResult] = useState(null);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
+    const root = document.documentElement;
+    root.classList.add("theme-switching");
+    root.classList.toggle("dark", dark);
     localStorage.setItem("corridorfit_theme", dark ? "dark" : "light");
+    const raf = requestAnimationFrame(() => root.classList.remove("theme-switching"));
+    return () => cancelAnimationFrame(raf);
   }, [dark]);
+
+  useEffect(() => {
+    const onResize = () => { if (window.innerWidth < 1024) setCollapsed(true); };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const refreshHealth = () => apiFetch("/api/health").then(({ data }) => {
     setHealth(data);
@@ -122,7 +132,7 @@ export default function App() {
               />
             )}
             {activeTab === "compare" && <RunComparisonTab lastResult={lastResult} />}
-            {activeTab === "history" && <HistoryAnalyticsTab dark={dark} onReplay={(res) => { setLastResult(res); setActiveTab("optimizer"); }} />}
+            {activeTab === "history" && <HistoryAnalyticsTab dark={dark} onReplay={(res) => { setLastResult(res); setActiveTab("trace"); }} />}
             {activeTab === "docs" && <DocsTab />}
           </TabErrorBoundary>
         </main>

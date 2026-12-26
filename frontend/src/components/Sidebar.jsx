@@ -86,6 +86,12 @@ export function Sidebar({ activeTab, onSelect, collapsed, onToggleCollapse }) {
           </div>
         ))}
       </nav>
+      {!collapsed && (
+        <div className="hidden sm:block mt-3 p-2.5 rounded-xl surface-subtle border border-[var(--border-color)] text-[10.5px] text-[var(--text-secondary)] leading-relaxed">
+          <div className="font-semibold text-[var(--text-primary)] mb-0.5">ThresholdFit Trifecta</div>
+          Corridor Spacing · ThresholdFit &amp; QueueFit (Live).
+        </div>
+      )}
     </aside>
   );
 }
