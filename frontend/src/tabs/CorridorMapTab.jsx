@@ -11,15 +11,16 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip,
 export default function CorridorMapTab({ lastResult, dark = true }) {
   const positions = lastResult?.slider_positions || null;
   const labels = lastResult?.slider_labels || [];
+  const unit = lastResult?.unit || "km";
   const baseK = lastResult?.k_units || 3;
-  const baseGap = lastResult?.optimal_spacing ?? 1;
+  const baseGap = lastResult?.optimal_spacing ?? 0;
   const sensPoints = lastResult?.sensitivity_points || [];
 
-  const [gap, setGap] = useState(Math.max(1, baseGap));
+  const [gap, setGap] = useState(Math.max(0, baseGap));
   const [kUnits, setKUnits] = useState(baseK);
 
   useEffect(() => {
-    setGap(Math.max(1, lastResult?.optimal_spacing ?? 1));
+    setGap(Math.max(0, lastResult?.optimal_spacing ?? 0));
     setKUnits(lastResult?.k_units || 3);
   }, [lastResult]);
 
@@ -76,7 +77,7 @@ export default function CorridorMapTab({ lastResult, dark = true }) {
                 <span className="text-[var(--text-secondary)]">Candidate Gap (d)</span>
                 <strong className="text-cyan-600 dark:text-cyan-400">{gap} {gap === lastResult.optimal_spacing && kUnits === baseK ? "← x*" : ""}</strong>
               </div>
-              <input type="range" min="1" max={maxSpan} value={gap} onChange={(e) => setGap(Number(e.target.value))} className="w-full accent-cyan-400" />
+              <input type="range" min="0" max={maxSpan} value={gap} onChange={(e) => setGap(Number(e.target.value))} className="w-full accent-cyan-400" />
             </label>
             <label className="space-y-1.5 block">
               <div className="flex justify-between text-xs font-mono">
@@ -106,7 +107,7 @@ export default function CorridorMapTab({ lastResult, dark = true }) {
             <Download size={13} /> Download Placement CSV
           </button>
         </div>
-        <CorridorMap positions={positions} labels={labels} placedPositions={sim?.placedPositions || []} feasible={!!sim?.feasible} />
+        <CorridorMap positions={positions} labels={labels} placedPositions={sim?.placedPositions || []} feasible={!!sim?.feasible} unit={unit} />
       </div>
 
       {sensChart && (

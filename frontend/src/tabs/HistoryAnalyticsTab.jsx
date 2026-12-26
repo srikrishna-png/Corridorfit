@@ -61,6 +61,10 @@ export default function HistoryAnalyticsTab({ dark = true, onReplay }) {
   return (
     <div className="space-y-4">
       <ErrorBanner message={error} onDismiss={() => setError("")} />
+      <div className="hidden print:block pb-3 border-b border-slate-300">
+        <h1 className="text-2xl font-bold">CorridorFit — Corridor Spacing Optimization Report</h1>
+        <p className="text-xs text-slate-600">Option 3: Flipped Binary Search on Answer (ceil-mid) · Filter: {rangeFilter} / {statusFilter} · Generated {new Date().toLocaleString()}</p>
+      </div>
 
       {/* Filters & Print */}
       <div className="card p-4 flex flex-wrap items-center justify-between gap-3 no-print">
@@ -82,13 +86,47 @@ export default function HistoryAnalyticsTab({ dark = true, onReplay }) {
         </div>
       </div>
 
-      {/* 4 KPI Tiles */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <KpiCard label="TOTAL RUNS" value={data?.total_runs ?? "–"} sub={`${data?.optimal_runs ?? 0} optimal · ${data?.infeasible_runs ?? 0} infeasible`} icon={History} tone="blue" />
-        <KpiCard label="AVG BINARY CHECKS" value={data?.avg_checks ?? "–"} sub="Across filtered runs" icon={TrendingUp} tone="cyan" />
-        <KpiCard label="AVG SOLVE TIME" value={data ? `${data.avg_solve_ms} ms` : "–"} sub="Pure Python greedy" icon={Clock} tone="amber" />
-        <KpiCard label="AVG COVERAGE" value={data ? `${data.avg_coverage_pct}%` : "–"} sub="Span utilized (OPTIMAL)" icon={CheckCircle2} tone="green" />
+      {/* 6 KPI Tiles */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {[
+          ["TOTAL RUNS", data?.total_runs ?? "–"],
+          ["AVG CHECKS", data?.avg_checks ?? "–"],
+          ["AVG CUT %", data?.avg_check_reduction_pct != null ? `${data.avg_check_reduction_pct}%` : "–"],
+          ["AVG p95 CHECK", `${data?.avg_p95_ms ?? 0} ms`],
+          ["AVG PEAK SPACE", data?.avg_peak_mem_kb != null ? `${data.avg_peak_mem_kb} KB` : "–"],
+          ["AVG COVERAGE", data ? `${data.avg_coverage_pct}%` : "–"],
+        ].map(([lbl, val]) => (
+          <div key={lbl} className="card p-4 space-y-1">
+            <div className="text-[10px] font-bold tracking-wider text-indigo-400">{lbl}</div>
+            <div className="text-xl font-bold font-mono tabular-nums">{val}</div>
+          </div>
+        ))}
       </div>
+
+      {data?.by_algorithm?.length > 0 && (
+        <div className="card p-4 overflow-x-auto space-y-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">Breakdown by Algorithm</h3>
+          <table className="w-full text-xs min-w-[460px] font-mono">
+            <thead>
+              <tr className="text-left text-[10px] uppercase text-[var(--text-secondary)] border-b border-[var(--border-color)]">
+                <th className="py-1.5">Algorithm</th><th className="py-1.5 text-right">Runs</th><th className="py-1.5 text-right">Avg Checks</th><th className="py-1.5 text-right">Avg ms</th><th className="py-1.5 text-right">Avg p95 ms</th><th className="py-1.5 text-right">Avg Space (KB)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-color)]/40">
+              {data.by_algorithm.map((a) => (
+                <tr key={a.algorithm}>
+                  <td className="py-1.5 font-semibold">{a.algorithm}</td>
+                  <td className="py-1.5 text-right">{a.count}</td>
+                  <td className="py-1.5 text-right text-cyan-600 dark:text-cyan-400">{a.avg_checks}</td>
+                  <td className="py-1.5 text-right">{a.avg_ms}</td>
+                  <td className="py-1.5 text-right">{a.avg_p95_ms}</td>
+                  <td className="py-1.5 text-right">{a.avg_peak_mem_kb ?? "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -125,6 +163,7 @@ export default function HistoryAnalyticsTab({ dark = true, onReplay }) {
                   <th className="py-2 px-2 text-right">Cov</th>
                   <th className="py-2 px-2 text-right">Checks</th>
                   <th className="py-2 px-2 text-right">Time</th>
+                  <th className="py-2 px-2 text-right">KB</th>
                   <th className="py-2 pl-2 text-right no-print">Actions</th>
                 </tr>
               </thead>
@@ -141,6 +180,7 @@ export default function HistoryAnalyticsTab({ dark = true, onReplay }) {
                     <td className="py-2 px-2 text-right font-mono whitespace-nowrap">{r.coverage_pct != null ? `${r.coverage_pct}%` : "–"}</td>
                     <td className="py-2 px-2 text-right font-mono whitespace-nowrap">{r.feasible_calls}</td>
                     <td className="py-2 px-2 text-right font-mono whitespace-nowrap">{Number(r.total_solve_ms || 0).toFixed(2)} ms</td>
+                    <td className="py-2 px-2 text-right font-mono whitespace-nowrap">{r.peak_mem_kb != null ? Number(r.peak_mem_kb).toFixed(2) : "–"}</td>
                     <td className="py-2 pl-2 text-right whitespace-nowrap space-x-1 no-print">
                       <button type="button" disabled={busyId === r.run_id} onClick={() => handleReplay(r.run_id)} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold hover:bg-indigo-500/25"><Play size={10} /> Replay</button>
                       <a href={`/api/runs/${r.run_id}/export?format=json`} className="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg surface-subtle border border-[var(--border-color)] hover:opacity-80"><Download size={10} /> JSON</a>

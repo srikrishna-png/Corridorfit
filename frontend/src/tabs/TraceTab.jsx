@@ -53,7 +53,14 @@ export default function TraceTab({ lastResult }) {
         <RangeBar lo={cur.lo} mid={cur.mid} hi={cur.hi} domainLo={lastResult.lo} domainHi={lastResult.hi} feasible={cur.feasible} />
         <div className="surface-subtle rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div><span className="font-mono font-bold">Step {cur.step} / {trace.length}</span> · <span>{cur.note}</span></div>
-          <span className={`font-mono font-bold ${cur.feasible ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>{cur.feasible ? "TRUE" : "FALSE"} · {cur.check_ms} ms</span>
+          <span className={`font-mono font-bold ${cur.feasible ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+            {cur.feasible ? "TRUE" : "FALSE"} · {cur.check_ms} ms
+            {lastResult.solve?.peak_mem_kb != null && (
+              <span className="ml-2 px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 text-[10px]">
+                Peak {lastResult.solve.peak_mem_kb.toFixed(2)} KB
+              </span>
+            )}
+          </span>
         </div>
       </div>
 

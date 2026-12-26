@@ -123,9 +123,12 @@ export default function RunComparisonTab({ lastResult }) {
                   <th className="py-2 px-2">Status</th>
                   <th className="py-2 px-2 text-right">M / K</th>
                   <th className="py-2 px-2 text-right">x*</th>
-                  <th className="py-2 px-2 text-right">Cov</th>
-                  <th className="py-2 px-2 w-32">Checks</th>
-                  <th className="py-2 pl-2 text-right w-28">Time</th>
+                  <th className="py-2 px-1.5 text-right">Cov</th>
+                  <th className="py-2 px-1.5 w-24">Checks</th>
+                  <th className="py-2 px-1.5 text-right">p95</th>
+                  <th className="py-2 px-1.5 text-right">s/s</th>
+                  <th className="py-2 px-1.5 text-right">KB</th>
+                  <th className="py-2 pl-1.5 text-right w-24">Time</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-color)]/50">
@@ -148,13 +151,16 @@ export default function RunComparisonTab({ lastResult }) {
                         {r.optimal_spacing != null && <div className="h-1.5 rounded-full bg-slate-500/15 mt-1 overflow-hidden"><div className="h-full bg-emerald-500" style={{ width: `${Math.max(4, (r.optimal_spacing / maxGap) * 100)}%` }} /></div>}
                       </td>
                       <td className="py-2 px-2 text-right font-mono whitespace-nowrap">{r.coverage_pct != null ? `${r.coverage_pct}%` : "–"}</td>
-                      <td className="py-2 px-2">
-                        <div className="flex items-center gap-1.5">
+                      <td className="py-2 px-1.5">
+                        <div className="flex items-center gap-1">
                           <div className="flex-1 h-2 rounded-full bg-slate-500/15 overflow-hidden"><div className="h-full bg-cyan-500" style={{ width: `${Math.max(5, (Number(r.feasible_calls || 0) / maxChecks) * 100)}%` }} /></div>
-                          <span className="font-mono font-bold w-8 text-right">{r.feasible_calls}</span>
+                          <span className="font-mono font-bold w-6 text-right">{r.feasible_calls}</span>
                         </div>
                       </td>
-                      <td className="py-2 pl-2 text-right whitespace-nowrap">
+                      <td className="py-2 px-1.5 text-right font-mono whitespace-nowrap">{r.p95_check_ms != null ? Number(r.p95_check_ms).toFixed(4) : "–"}</td>
+                      <td className="py-2 px-1.5 text-right font-mono whitespace-nowrap">{r.solves_per_sec ?? "–"}</td>
+                      <td className="py-2 px-1.5 text-right font-mono whitespace-nowrap">{r.peak_mem_kb != null ? Number(r.peak_mem_kb).toFixed(2) : "–"}</td>
+                      <td className="py-2 pl-1.5 text-right whitespace-nowrap">
                         <div className="font-mono">{Number(r.total_solve_ms || 0).toFixed(2)} ms</div>
                         <div className="h-1.5 rounded-full bg-slate-500/15 mt-1 overflow-hidden"><div className="h-full bg-indigo-500" style={{ width: `${Math.max(4, (Number(r.total_solve_ms || 0) / maxMs) * 100)}%` }} /></div>
                       </td>

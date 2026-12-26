@@ -48,9 +48,10 @@ export default function EdgeCasesTab() {
               <StatusPill status={c.actual_status} />
             </div>
             <p className="text-xs text-[var(--text-secondary)]">{c.description}</p>
-            <div className="surface-subtle rounded-lg px-3 py-2 text-[11px] font-mono">
+            <div className="surface-subtle rounded-lg px-3 py-2 text-[11px] font-mono space-y-0.5">
               <div>pos=[{c.positions.join(",")}] · K={c.k_units} · [{c.lo ?? "auto"},{c.hi ?? "auto"}]</div>
-              <div>Expected: <strong>{c.expected_status}</strong> ({c.expected_optimal ?? "None"}) · Actual: <strong>{c.actual_status}</strong> ({c.actual_optimal ?? "None"})</div>
+              <div>Expected: <strong>{c.expected_status}</strong> ({c.expected_optimal ?? "None"}) · Actual: <strong>{c.actual_status}</strong> ({c.actual_optimal ?? "None"}) · {c.checks} checks</div>
+              {c.reason && <div className="text-amber-600 dark:text-amber-300 font-sans pt-0.5">{c.reason}</div>}
             </div>
           </div>
         ))}
@@ -63,8 +64,14 @@ export default function EdgeCasesTab() {
             <p className="text-xs text-[var(--text-secondary)]">Checks flipped <code>T → F</code> monotonicity and exact agreement on random corridors.</p>
           </div>
           <div className="flex items-end gap-2 text-xs">
-            <input type="number" min="10" max="2000" value={fuzzNum} onChange={(e) => setFuzzNum(e.target.value)} className="w-24 cf-input px-2.5 py-1.5 font-mono" />
-            <input type="number" value={fuzzSeed} onChange={(e) => setFuzzSeed(e.target.value)} className="w-20 cf-input px-2.5 py-1.5 font-mono" />
+            <label className="space-y-1">
+              <span className="text-[var(--text-secondary)]">Cases</span>
+              <input type="number" min="10" max="2000" value={fuzzNum} onChange={(e) => setFuzzNum(e.target.value)} className="w-24 cf-input px-2.5 py-1.5 font-mono" />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[var(--text-secondary)]">Seed</span>
+              <input type="number" value={fuzzSeed} onChange={(e) => setFuzzSeed(e.target.value)} className="w-20 cf-input px-2.5 py-1.5 font-mono" />
+            </label>
             <button type="button" disabled={fuzzing} onClick={runFuzz} className="px-4 py-1.5 rounded-xl cf-gradient text-white font-bold">{fuzzing ? "Testing…" : "Run Fuzz Test"}</button>
           </div>
         </div>

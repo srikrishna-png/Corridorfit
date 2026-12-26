@@ -24,6 +24,7 @@ export default function OptimizerTab({
   const [hi, setHi] = useState("20");
   const [algorithm, setAlgorithm] = useState("binary_max");
   const [compareLinear, setCompareLinear] = useState(true);
+  const [measureMem, setMeasureMem] = useState(true);
   const [costPerUnit, setCostPerUnit] = useState(45000);
   const [recentRuns, setRecentRuns] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -59,6 +60,8 @@ export default function OptimizerTab({
       lo: (opts.lo ?? lo) === "" ? null : Number(opts.lo ?? lo),
       hi: (opts.hi ?? hi) === "" ? null : Number(opts.hi ?? hi),
       compare_linear: compareLinear,
+      measure_memory: measureMem,
+      unit: useMode === "preset" && activePreset ? activePreset.unit || "km" : presetUnit,
       persist_run: opts.persist !== false,
     };
     try {
@@ -81,14 +84,16 @@ export default function OptimizerTab({
   };
 
   useEffect(() => {
-    if (!lastResult && selectedId && activePreset) {
+    if (mode === "preset" && activePreset) {
       setKUnits(activePreset.k_units);
       setLo(activePreset.lo ?? "1");
       setHi(activePreset.hi ?? String(activePreset.span || 20));
+    }
+    if (!lastResult && selectedId && activePreset) {
       runOptimize({ mode: "preset", corridorId: selectedId, kUnits: activePreset.k_units, lo: activePreset.lo ?? 1, hi: activePreset.hi ?? activePreset.span, persist: false });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId, activePreset]);
+  }, [selectedId, activePreset, mode]);
 
   const pickPreset = (cr) => {
     setMode("preset"); setShowSaveForm(false); onSelectCorridor(cr.corridor_id);
@@ -212,10 +217,16 @@ export default function OptimizerTab({
             </button>
           </div>
         </div>
-        <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
-          <input type="checkbox" checked={compareLinear} onChange={(e) => setCompareLinear(e.target.checked)} className="accent-indigo-500" />
-          Compare against naive Linear Scan (safely capped at 5,000 probes)
-        </label>
+        <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)]">
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={compareLinear} onChange={(e) => setCompareLinear(e.target.checked)} className="accent-indigo-500" />
+            Compare against naive Linear Scan (cap 5,000)
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={measureMem} onChange={(e) => setMeasureMem(e.target.checked)} className="accent-cyan-500" />
+            Measure run space (KB)
+          </label>
+        </div>
 
         {mode === "manual" && showSaveForm && (
           <form onSubmit={handleSavePreset} className="rounded-xl surface-subtle border border-cyan-500/35 p-3.5 grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
@@ -230,12 +241,13 @@ export default function OptimizerTab({
         )}
       </div>
 
-      {/* 4 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      {/* 5 KPI Cards (incl. Peak Space Run) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <KpiCard label="Max Min Spacing (x*)" value={!lastResult ? "–" : lastResult.status === "OPTIMAL" ? `${lastResult.optimal_spacing} ${unit}` : "INFEASIBLE"} sub={lastResult ? `Naive equal: ${lastResult.naive_equal_spacing} ${unit}${lastResult.naive_overestimates ? " (OVER!)" : ""}` : "ceil-mid search"} icon={MapPin} tone={lastResult?.status === "OPTIMAL" ? "green" : "red"} />
-        <KpiCard label="Feasibility Checks" value={optCalls ?? "–"} sub={linCalls != null ? `vs Linear: ${linCalls}${lastResult.linear_compare.status === "CAPPED" ? "+" : ""} checks` : "O(log(HI - LO))"} icon={Cpu} tone="cyan" />
+        <KpiCard label="Feasibility Checks" value={optCalls ?? "–"} sub={linCalls != null ? `vs Linear: ${linCalls}${lastResult.linear_compare.status === "CAPPED" ? "+" : ""}${lastResult.linear_compare.status !== "CAPPED" && linCalls > 0 && optCalls != null ? ` (${(((linCalls - optCalls) / linCalls) * 100).toFixed(1)}% cut)` : ""}` : "O(log(HI - LO))"} icon={Cpu} tone="cyan" />
         <KpiCard label="Corridor Coverage" value={pl ? `${pl.span_coverage_pct}%` : "–"} sub={pl ? `Gaps: ${pl.actual_min_gap}–${pl.actual_max_gap} ${unit} (avg ${pl.avg_gap})` : `Span = ${lastResult?.span ?? "–"}`} icon={CheckCircle2} tone="blue" />
-        <KpiCard label="Solve Time" value={lastResult?.solve ? `${lastResult.solve.total_solve_ms.toFixed(2)} ms` : "–"} sub={lastResult?.solve ? `p95 check ${lastResult.solve.p95_check_ms.toFixed(4)} ms` : "Pure Python greedy"} icon={Clock} tone="amber" />
+        <KpiCard label="Solve Time" value={lastResult?.solve ? `${lastResult.solve.total_solve_ms.toFixed(2)} ms` : "–"} sub={lastResult?.solve ? `p95 ${lastResult.solve.p95_check_ms.toFixed(4)} · ${lastResult.solve.solves_per_sec} s/s` : "Pure Python greedy"} icon={Clock} tone="amber" />
+        <KpiCard label="Peak Space (Run)" value={lastResult?.solve?.peak_mem_kb != null ? `${lastResult.solve.peak_mem_kb.toFixed(2)} KB` : "–"} sub={lastResult?.solve ? `min ${lastResult.solve.min_check_ms.toFixed(3)} · max ${lastResult.solve.max_check_ms.toFixed(3)} ms` : "tracemalloc peak"} icon={Cpu} tone="cyan" />
       </div>
 
       {/* Hero + Donut + Recent Activity */}
