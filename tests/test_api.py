@@ -44,3 +44,38 @@ def test_corridor_api_flow():
     assert an.status_code == 200 and an.json()["total_runs"] >= 1
     rid = an.json()["runs"][0]["run_id"]
     assert client.get(f"/api/runs/{rid}/export?format=csv").status_code == 200
+
+
+def test_corridor_api_hardening_and_metrics():
+    client = TestClient(create_app())
+
+    # Raw NaN JSON returns clean 422 (never 500)
+    assert client.post("/api/optimize", content='{"positions":[0,NaN,20],"k_units":2}', headers={"Content-Type": "application/json"}).status_code == 422
+
+    # StrictInt rejects bools & floats
+    assert client.post("/api/optimize", json={"positions": [0, True, 20], "k_units": 2}).status_code == 422
+    assert client.post("/api/optimize", json={"positions": [0, 5.5, 20], "k_units": 2}).status_code == 422
+    assert client.post("/api/what-if", json={"positions": [-1, 10], "k_units": 2, "spacing": 5}).status_code == 422
+    assert client.post("/api/what-if", json={"positions": [0, 10], "k_units": 0, "spacing": 5}).status_code == 422
+
+    # Malformed JSON upload returns 422
+    assert client.post("/api/corridors/upload", files={"file": ("bad.json", b"{broken", "application/json")}).status_code == 422
+
+    # Mini-bench guards invalid num_positions > span + 1
+    assert client.post("/api/benchmarks/run", json={"num_positions": 5000, "span": 100, "target_gap": 50}).status_code == 422
+
+    # CSV formula neutralization
+    from backend.api.routes import _csv_safe
+    assert _csv_safe("=HYPERLINK(\"x\")").startswith('"\'=')
+
+    # Metrics + /api/runs/compare
+    r1 = client.post("/api/optimize", json={"positions": [0, 2, 5, 9, 14, 20], "k_units": 3, "algorithm": "binary_max", "measure_memory": True, "persist_run": True})
+    r2 = client.post("/api/optimize", json={"positions": [0, 2, 5, 9, 14, 20], "k_units": 3, "algorithm": "exponential_max", "measure_memory": True, "persist_run": True})
+    assert r1.status_code == 200 and r2.status_code == 200
+    assert r1.json()["unit"] == "km"
+    assert r1.json()["solve"]["peak_mem_kb"] is not None
+    cmp_res = client.post("/api/runs/compare", json={"run_ids": [r1.json()["run_id"], r2.json()["run_id"]]})
+    assert cmp_res.status_code == 200 and "winner_run_id" in cmp_res.json()
+
+    an = client.get("/api/analytics?range=all&status=all").json()
+    assert "avg_p95_ms" in an and "avg_peak_mem_kb" in an and "by_algorithm" in an

@@ -211,6 +211,7 @@ def solve_corridor(
     max_linear_probes: int = 5_000,
     include_trace: bool = True,
     include_strip: bool = True,
+    measure_memory: bool = True,
 ) -> CorridorResult:
     t0 = time.perf_counter()
     try:
@@ -304,11 +305,11 @@ def solve_corridor(
         return _build_note(sorted_pos, k, d, ok)
 
     if algorithm == "exponential_max":
-        solve_res = exponential_search_max(eff_lo, eff_hi, fn, note_fn=note if include_trace else None, record_trace=include_trace)
+        solve_res = exponential_search_max(eff_lo, eff_hi, fn, note_fn=note if include_trace else None, record_trace=include_trace, measure_memory=measure_memory)
     elif algorithm == "linear_max":
-        solve_res = linear_scan_max(eff_lo, eff_hi, fn, max_probes=max_linear_probes, note_fn=note if include_trace else None, record_trace=include_trace)
+        solve_res = linear_scan_max(eff_lo, eff_hi, fn, max_probes=max_linear_probes, note_fn=note if include_trace else None, record_trace=include_trace, measure_memory=measure_memory)
     else:
-        solve_res = binary_search_max(eff_lo, eff_hi, fn, note_fn=note if include_trace else None, record_trace=include_trace)
+        solve_res = binary_search_max(eff_lo, eff_hi, fn, note_fn=note if include_trace else None, record_trace=include_trace, measure_memory=measure_memory)
 
     linear_res: SolveResult | None = None
     if compare_linear:
@@ -340,6 +341,7 @@ def solve_corridor(
             linear_compare=linear_res,
             proof={
                 "lo_feasible": False,
+                "exact_match": True,
                 "note": f"Cannot fit K={k} units with minimum spacing LO={eff_lo} (likely duplicate/clustered positions).",
             },
             placement=None,

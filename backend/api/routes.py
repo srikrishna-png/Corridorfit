@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
 from ..algo import (
     EDGE_CASE_PRESETS,
@@ -44,38 +44,48 @@ CHARTS_DIR = ROOT / "benchmarks" / "charts"
 router = APIRouter(prefix="/api", tags=["corridorfit"])
 
 
+def _csv_safe(value: Any) -> str:
+    """Prevent spreadsheet formula injection in exported CSV cells."""
+    s = str(value if value is not None else "")
+    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+        s = "'" + s
+    return '"' + s.replace('"', '""') + '"'
+
+
 class OptimizeRequest(BaseModel):
     corridor_id: str | None = None
     name: str | None = None
-    positions: list[int] | None = None
+    positions: list[StrictInt] | None = None
     labels: list[str] | None = None
-    k_units: int = Field(default=3)
-    lo: int | None = None
-    hi: int | None = None
+    k_units: StrictInt = Field(default=3)
+    lo: StrictInt | None = None
+    hi: StrictInt | None = None
+    unit: str = "km"
     algorithm: Literal["binary_max", "exponential_max", "linear_max"] = "binary_max"
     compare_linear: bool = True
     persist_run: bool = True
+    measure_memory: bool = True
 
 
 class WhatIfRequest(BaseModel):
-    positions: list[int]
+    positions: list[StrictInt]
     labels: list[str] | None = None
-    k_units: int
-    spacing: int
+    k_units: StrictInt
+    spacing: StrictInt
 
 
 class SensitivityRequest(BaseModel):
-    positions: list[int]
-    max_k: int = Field(default=8, ge=2, le=20)
+    positions: list[StrictInt]
+    max_k: StrictInt = Field(default=8, ge=2, le=20)
 
 
 class SaveCorridorRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    positions: list[int]
+    positions: list[StrictInt]
     labels: list[str] | None = None
-    k_units: int = Field(ge=2)
-    lo: int | None = None
-    hi: int | None = None
+    k_units: StrictInt = Field(ge=2)
+    lo: StrictInt | None = None
+    hi: StrictInt | None = None
     category: str = "Custom"
     infra_type: str = "EV Chargers"
     description: str = ""
@@ -84,25 +94,29 @@ class SaveCorridorRequest(BaseModel):
 
 class GenerateRequest(BaseModel):
     name: str = "Generated Corridor"
-    num_positions: int = Field(default=40, ge=2, le=50_000)
+    num_positions: StrictInt = Field(default=40, ge=2, le=50_000)
     distribution: Literal["uniform", "clustered", "even", "unsorted", "exact_gap"] = "uniform"
-    max_pos: int = Field(default=1_000, ge=10, le=1_000_000)
-    k_units: int = Field(default=5, ge=2)
-    target_gap: int | None = Field(default=None, ge=1)
-    seed: int = 42
+    max_pos: StrictInt = Field(default=1_000, ge=10, le=1_000_000)
+    k_units: StrictInt = Field(default=5, ge=2)
+    target_gap: StrictInt | None = Field(default=None, ge=1)
+    seed: StrictInt = 42
     save: bool = True
 
 
+class CompareRunsRequest(BaseModel):
+    run_ids: list[str] = Field(min_length=2)
+
+
 class MiniBenchmarkRequest(BaseModel):
-    num_positions: int = Field(default=5_000, ge=10, le=50_000)
-    span: int = Field(default=1_000_000, ge=100, le=1_000_000)
-    target_gap: int = Field(default=500_000, ge=1, le=1_000_000)
+    num_positions: StrictInt = Field(default=5_000, ge=10, le=50_000)
+    span: StrictInt = Field(default=1_000_000, ge=100, le=1_000_000)
+    target_gap: StrictInt = Field(default=500_000, ge=1, le=1_000_000)
 
 
 class FuzzRequest(BaseModel):
-    num_cases: int = Field(default=300, ge=10, le=2_000)
-    seed: int = 77
-    max_positions: int = Field(default=25, ge=3, le=60)
+    num_cases: StrictInt = Field(default=300, ge=10, le=2_000)
+    seed: StrictInt = 77
+    max_positions: StrictInt = Field(default=25, ge=3, le=60)
 
 
 def _compute_sensitivity(positions: list[int], max_k: int) -> list[dict[str, Any]]:
@@ -112,7 +126,7 @@ def _compute_sensitivity(positions: list[int], max_k: int) -> list[dict[str, Any
     upper = min(len(sorted_pos), max_k)
     pts = []
     for k in range(2, upper + 1):
-        r = solve_corridor(sorted_pos, k, include_trace=False, include_strip=False)
+        r = solve_corridor(sorted_pos, k, include_trace=False, include_strip=False, measure_memory=False)
         pts.append(
             {
                 "k_units": k,
@@ -147,6 +161,7 @@ def optimize(req: OptimizeRequest, response: Response) -> dict[str, Any]:
     labels = req.labels
     run_name = req.name or "Custom Corridor"
     positions = req.positions
+    unit = req.unit or "km"
 
     if req.corridor_id:
         meta, loaded_pos, loaded_lbls = get_corridor(req.corridor_id)
@@ -155,6 +170,7 @@ def optimize(req: OptimizeRequest, response: Response) -> dict[str, Any]:
         positions = loaded_pos
         labels = loaded_lbls
         run_name = req.name or meta["name"]
+        unit = meta.get("unit") or unit
     elif positions is None:
         raise HTTPException(status_code=422, detail="Provide corridor_id or positions.")
 
@@ -173,9 +189,11 @@ def optimize(req: OptimizeRequest, response: Response) -> dict[str, Any]:
         max_linear_probes=settings.max_linear_probes,
         include_trace=True,
         include_strip=True,
+        measure_memory=req.measure_memory,
     )
     payload = res.to_dict(include_trace=True)
     payload["name"] = run_name
+    payload["unit"] = unit
     payload["corridor_id"] = req.corridor_id
     payload["db_load_ms"] = round(db_ms, 2)
     payload["storage_warning"] = get_storage_warning()
@@ -196,8 +214,17 @@ def optimize(req: OptimizeRequest, response: Response) -> dict[str, Any]:
 
 @router.post("/what-if")
 def what_if(req: WhatIfRequest) -> dict[str, Any]:
-    sorted_pos = sorted(req.positions)
-    sim = simulate_corridor(sorted_pos, req.k_units, req.spacing, labels=req.labels)
+    if req.k_units < 1 or req.spacing < 0:
+        raise HTTPException(status_code=422, detail="k_units must be >= 1 and spacing must be >= 0.")
+    if any(p < 0 for p in req.positions):
+        raise HTTPException(status_code=422, detail="Coordinates cannot be negative.")
+    pairs = sorted(
+        [(p, req.labels[i] if (req.labels and i < len(req.labels)) else f"km {p}") for i, p in enumerate(req.positions)],
+        key=lambda x: x[0],
+    )
+    sorted_pos = [p for p, _ in pairs]
+    sorted_lbls = [l for _, l in pairs]
+    sim = simulate_corridor(sorted_pos, req.k_units, req.spacing, labels=sorted_lbls)
     return {
         "feasible": sim.feasible,
         "spacing": sim.spacing,
@@ -215,6 +242,8 @@ def what_if(req: WhatIfRequest) -> dict[str, Any]:
 
 @router.post("/sensitivity")
 def api_sensitivity(req: SensitivityRequest) -> dict[str, Any]:
+    if any(p < 0 for p in req.positions):
+        raise HTTPException(status_code=422, detail="Coordinates cannot be negative.")
     return {"points": _compute_sensitivity(req.positions, req.max_k)}
 
 
@@ -309,15 +338,25 @@ async def api_upload_corridor(file: UploadFile = File(...), k_units: int = 3, na
     pos: list[int] = []
     lbls: list[str] = []
     if text.startswith("[") or text.startswith("{"):
-        parsed = json.loads(text)
-        arr = parsed.get("positions", []) if isinstance(parsed, dict) else parsed
-        for i, v in enumerate(arr):
-            if isinstance(v, dict):
-                pos.append(int(v["coord"]))
-                lbls.append(str(v.get("label") or f"Stop #{i + 1}"))
-            else:
-                pos.append(int(v))
-                lbls.append(f"Stop #{i + 1}")
+        try:
+            parsed = json.loads(text)
+            arr = parsed.get("positions", []) if isinstance(parsed, dict) else parsed
+            if not isinstance(arr, list):
+                raise ValueError("Expected JSON array of integer positions.")
+            for i, v in enumerate(arr):
+                if isinstance(v, dict):
+                    raw_p = v["coord"]
+                    if isinstance(raw_p, bool) or not isinstance(raw_p, int):
+                        raise ValueError(f"Item #{i + 1} coord must be an integer.")
+                    pos.append(raw_p)
+                    lbls.append(str(v.get("label") or f"Stop #{i + 1}"))
+                else:
+                    if isinstance(v, bool) or not isinstance(v, int):
+                        raise ValueError(f"Item #{i + 1} position must be an integer.")
+                    pos.append(v)
+                    lbls.append(f"Stop #{i + 1}")
+        except (json.JSONDecodeError, ValueError, TypeError, KeyError) as exc:
+            raise HTTPException(status_code=422, detail=f"Invalid JSON corridor file: {exc}") from exc
     else:
         for i, line in enumerate(text.splitlines()):
             parts = [p.strip() for p in line.replace(";", ",").split(",") if p.strip()]
@@ -379,8 +418,7 @@ def api_export_run(run_id: str, format: Literal["json", "csv"] = "json"):
         res = doc.get("result") or {}
         lines = ["step,lo,mid,hi,feasible,check_ms,note"]
         for s in (res.get("solve") or {}).get("trace") or []:
-            note = str(s.get("note", "")).replace('"', '""')
-            lines.append(f'{s["step"]},{s["lo"]},{s["mid"]},{s["hi"]},{s["feasible"]},{s["check_ms"]},"{note}"')
+            lines.append(f'{s["step"]},{s["lo"]},{s["mid"]},{s["hi"]},{s["feasible"]},{s["check_ms"]},{_csv_safe(s.get("note", ""))}')
         return Response(content="\n".join(lines), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{run_id}.csv"'})
     return Response(content=json.dumps(doc, indent=2), media_type="application/json", headers={"Content-Disposition": f'attachment; filename="{run_id}.json"'})
 
@@ -391,6 +429,19 @@ def api_get_run(run_id: str) -> dict[str, Any]:
     if doc is None:
         raise HTTPException(status_code=404, detail="Run not found.")
     return doc
+
+
+@router.post("/runs/compare")
+def api_compare_runs(req: CompareRunsRequest) -> dict[str, Any]:
+    docs = []
+    for rid in req.run_ids:
+        d = get_run(rid)
+        if d:
+            docs.append({k: v for k, v in d.items() if k != "result"})
+    if len(docs) < 2:
+        raise HTTPException(status_code=404, detail="Need at least 2 existing runs to compare.")
+    fastest = min(docs, key=lambda r: r.get("feasible_calls", 10**9))
+    return {"runs": docs, "winner_run_id": fastest["run_id"]}
 
 
 @router.delete("/runs/{run_id}")
@@ -419,10 +470,17 @@ def api_benchmark_chart(name: str):
 
 @router.post("/benchmarks/run")
 def api_run_mini_benchmark(req: MiniBenchmarkRequest) -> dict[str, Any]:
+    if req.num_positions > req.span + 1:
+        raise HTTPException(status_code=422, detail="num_positions cannot exceed span + 1.")
     target = min(req.target_gap, req.span - 1)
-    pos, k = generate_target_gap_corridor(req.num_positions, target, span=req.span)
-    b = solve_corridor(pos, k, lo=1, hi=req.span, algorithm="binary_max", compare_linear=True, max_linear_probes=1_000, include_trace=False, include_strip=False)
-    e = solve_corridor(pos, k, lo=1, hi=req.span, algorithm="exponential_max", compare_linear=False, include_trace=False, include_strip=False)
+    if target > req.span // 2 and (req.num_positions - 2) >= target:
+        raise HTTPException(status_code=422, detail="target_gap is too small to fit num_positions cleanly above span/2.")
+    try:
+        pos, k = generate_target_gap_corridor(req.num_positions, target, span=req.span)
+    except AssertionError as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid mini-benchmark parameters: {exc}") from exc
+    b = solve_corridor(pos, k, lo=1, hi=req.span, algorithm="binary_max", compare_linear=True, max_linear_probes=1_000, include_trace=False, include_strip=False, measure_memory=True)
+    e = solve_corridor(pos, k, lo=1, hi=req.span, algorithm="exponential_max", compare_linear=False, include_trace=False, include_strip=False, measure_memory=True)
     return {
         "num_positions": req.num_positions,
         "span": req.span,

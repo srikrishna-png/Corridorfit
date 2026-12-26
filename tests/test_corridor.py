@@ -55,3 +55,15 @@ def test_all_edge_cases_and_fuzz():
     assert fz["non_monotonic"] == 0
     assert fz["passed"] == 500
     assert simulate_corridor([0, 2, 5, 9, 14, 20], 3, 9).actual_min_gap == 9
+
+
+def test_memory_latency_and_exact_match():
+    res = solve_corridor([0, 2, 5, 9, 14, 20], 3, lo=1, hi=20, measure_memory=True)
+    assert res.status == "OPTIMAL"
+    assert res.solve is not None
+    assert res.solve.peak_mem_kb is not None and res.solve.peak_mem_kb > 0
+    assert res.solve.min_check_ms <= res.solve.avg_check_ms <= res.solve.max_check_ms
+
+    inf = solve_corridor([5, 5, 5], 2, lo=1, hi=10, measure_memory=True)
+    assert inf.status == "INFEASIBLE"
+    assert inf.proof is not None and inf.proof["exact_match"] is True

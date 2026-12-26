@@ -36,7 +36,24 @@ def ping_database() -> dict[str, Any]:
         db.command("ping")
         ping_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         mode = "atlas" if ("mongodb.net" in settings.mongodb_uri or "mongodb+srv://" in settings.mongodb_uri) else "local"
-        return {"connected": True, "mode": mode, "db_name": settings.mongodb_db, "ping_ms": ping_ms, "host": mode, "configured": True}
+        storage: dict[str, Any] = {"quota_mb": 512.0}
+        try:
+            stats = db.command("dbStats")
+            data_mb = float(stats.get("dataSize", 0)) / (1024 * 1024)
+            storage_mb = float(stats.get("storageSize", 0)) / (1024 * 1024)
+            index_mb = float(stats.get("indexSize", 0)) / (1024 * 1024)
+            total_mb = storage_mb + index_mb
+            storage = {
+                "data_mb": round(data_mb, 3),
+                "storage_mb": round(storage_mb, 3),
+                "index_mb": round(index_mb, 3),
+                "total_mb": round(total_mb, 3),
+                "quota_mb": 512.0,
+                "quota_pct": round(min(100.0, (total_mb / 512.0) * 100.0), 3),
+            }
+        except PyMongoError:
+            pass
+        return {"connected": True, "mode": mode, "db_name": settings.mongodb_db, "ping_ms": ping_ms, "host": mode, "configured": True, "storage": storage}
     except (RuntimeError, PyMongoError) as exc:
         return {"connected": False, "mode": "offline", "db_name": settings.mongodb_db, "ping_ms": None, "host": None, "configured": True, "error": str(exc)[:180]}
 
