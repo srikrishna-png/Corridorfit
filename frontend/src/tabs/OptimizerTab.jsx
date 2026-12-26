@@ -41,9 +41,15 @@ export default function OptimizerTab({
   useEffect(() => { loadRecent(); }, []);
 
   const parseManual = () => {
-    const pos = positionsText.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean).map(Number);
-    if (pos.length < 2) throw new Error("Enter at least 2 integer coordinates (e.g. 0, 2, 5, 9, 14, 20).");
-    if (pos.some((n) => !Number.isInteger(n))) throw new Error("All coordinates must be whole integers.");
+    const tokens = positionsText.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
+    if (tokens.length < 2) throw new Error("Enter at least 2 integer coordinates (e.g. 0, 2, 5, 9, 14, 20).");
+    const pos = [];
+    for (let i = 0; i < tokens.length; i += 1) {
+      if (!/^\d+$/.test(tokens[i])) throw new Error(`Invalid coordinate "${tokens[i]}" at position ${i + 1}. Use non-negative integers.`);
+      const n = Number(tokens[i]);
+      if (!Number.isSafeInteger(n)) throw new Error(`Coordinate "${tokens[i]}" is out of range.`);
+      pos.push(n);
+    }
     const lbls = labelsText.split(",").map((s) => s.trim()).filter(Boolean);
     return { pos, lbls: lbls.length ? lbls : undefined };
   };
@@ -51,14 +57,21 @@ export default function OptimizerTab({
   const runOptimize = async (opts = {}) => {
     setError("");
     if (!opts.preserveNotice) setNotice("");
-    setLoading(true);
     const useMode = opts.mode ?? mode;
     const useId = opts.corridorId ?? selectedId;
+    const useK = Number(opts.kUnits ?? kUnits);
+    const useLo = (opts.lo ?? lo) === "" ? null : Number(opts.lo ?? lo);
+    const useHi = (opts.hi ?? hi) === "" ? null : Number(opts.hi ?? hi);
+    if (!Number.isInteger(useK) || useK < 2) { setError("Units to Place (K) must be an integer ≥ 2."); return; }
+    if (useLo !== null && (!Number.isInteger(useLo) || useLo < 0)) { setError("Search LO must be a non-negative integer."); return; }
+    if (useHi !== null && (!Number.isInteger(useHi) || useHi < 0)) { setError("Search HI must be a non-negative integer."); return; }
+    if (useLo !== null && useHi !== null && useLo > useHi) { setError(`Search LO (${useLo}) cannot exceed Search HI (${useHi}).`); return; }
+    setLoading(true);
     const body = {
       algorithm: opts.algorithm ?? algorithm,
-      k_units: Number(opts.kUnits ?? kUnits),
-      lo: (opts.lo ?? lo) === "" ? null : Number(opts.lo ?? lo),
-      hi: (opts.hi ?? hi) === "" ? null : Number(opts.hi ?? hi),
+      k_units: useK,
+      lo: useLo,
+      hi: useHi,
       compare_linear: compareLinear,
       measure_memory: measureMem,
       unit: useMode === "preset" && activePreset ? activePreset.unit || "km" : presetUnit,
@@ -149,8 +162,8 @@ export default function OptimizerTab({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs font-bold">Saved Corridors ({corridors.length})</div>
           <div className="inline-flex p-1 rounded-xl surface-subtle text-xs font-semibold">
-            <button type="button" onClick={() => { setMode("preset"); setShowSaveForm(false); }} className={`px-3 py-1 rounded-lg transition ${mode === "preset" ? "cf-gradient text-white" : "text-[var(--text-secondary)]"}`}>Preset Corridor</button>
-            <button type="button" onClick={() => setMode("manual")} className={`px-3 py-1 rounded-lg transition ${mode === "manual" ? "cf-gradient text-white" : "text-[var(--text-secondary)]"}`}>Manual Input</button>
+            <button type="button" onClick={() => { setMode("preset"); setShowSaveForm(false); }} className={`px-3 py-1 rounded-lg transition whitespace-nowrap ${mode === "preset" ? "cf-gradient text-white" : "text-[var(--text-secondary)]"}`}>Preset Corridor</button>
+            <button type="button" onClick={() => setMode("manual")} className={`px-3 py-1 rounded-lg transition whitespace-nowrap ${mode === "manual" ? "cf-gradient text-white" : "text-[var(--text-secondary)]"}`}>Manual Input</button>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -245,9 +258,9 @@ export default function OptimizerTab({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <KpiCard label="Max Min Spacing (x*)" value={!lastResult ? "–" : lastResult.status === "OPTIMAL" ? `${lastResult.optimal_spacing} ${unit}` : "INFEASIBLE"} sub={lastResult ? `Naive equal: ${lastResult.naive_equal_spacing} ${unit}${lastResult.naive_overestimates ? " (OVER!)" : ""}` : "ceil-mid search"} icon={MapPin} tone={lastResult?.status === "OPTIMAL" ? "green" : "red"} />
         <KpiCard label="Feasibility Checks" value={optCalls ?? "–"} sub={linCalls != null ? `vs Linear: ${linCalls}${lastResult.linear_compare.status === "CAPPED" ? "+" : ""}${lastResult.linear_compare.status !== "CAPPED" && linCalls > 0 && optCalls != null ? ` (${(((linCalls - optCalls) / linCalls) * 100).toFixed(1)}% cut)` : ""}` : "O(log(HI - LO))"} icon={Cpu} tone="cyan" />
-        <KpiCard label="Corridor Coverage" value={pl ? `${pl.span_coverage_pct}%` : "–"} sub={pl ? `Gaps: ${pl.actual_min_gap}–${pl.actual_max_gap} ${unit} (avg ${pl.avg_gap})` : `Span = ${lastResult?.span ?? "–"}`} icon={CheckCircle2} tone="blue" />
+        <KpiCard label="Corridor Coverage" value={pl ? `${pl.span_coverage_pct}%` : "–"} sub={pl ? `Gaps: ${pl.actual_min_gap}–${pl.actual_max_gap} ${unit}` : `Span = ${lastResult?.span ?? "–"}`} icon={CheckCircle2} tone="blue" />
         <KpiCard label="Solve Time" value={lastResult?.solve ? `${lastResult.solve.total_solve_ms.toFixed(2)} ms` : "–"} sub={lastResult?.solve ? `p95 ${lastResult.solve.p95_check_ms.toFixed(4)} · ${lastResult.solve.solves_per_sec} s/s` : "Pure Python greedy"} icon={Clock} tone="amber" />
-        <KpiCard label="Peak Space (Run)" value={lastResult?.solve?.peak_mem_kb != null ? `${lastResult.solve.peak_mem_kb.toFixed(2)} KB` : "–"} sub={lastResult?.solve ? `min ${lastResult.solve.min_check_ms.toFixed(3)} · max ${lastResult.solve.max_check_ms.toFixed(3)} ms` : "tracemalloc peak"} icon={Cpu} tone="cyan" />
+        <KpiCard label="Peak Space (Run)" value={lastResult?.solve?.peak_mem_kb != null ? `${lastResult.solve.peak_mem_kb.toFixed(2)} KB` : "–"} sub={lastResult?.solve ? `${lastResult.solve.min_check_ms.toFixed(3)}–${lastResult.solve.max_check_ms.toFixed(3)} ms` : "tracemalloc peak"} icon={Cpu} tone="cyan" />
       </div>
 
       {/* Hero + Donut + Recent Activity */}
@@ -267,7 +280,7 @@ export default function OptimizerTab({
                 {lastResult?.reason || (pl ? `Placed at [${pl.placed_positions.join(", ")}] ${unit} · gaps [${pl.gaps.join(", ")}] ${unit} · ${pl.unused_candidates} unused spots.` : "")}
               </p>
             </div>
-            {pl && <DonutRing pct={pl.span_coverage_pct} label="Span Covered" sub={`${lastResult.k_units}/${lastResult.candidate_count} used`} />}
+            {pl && <DonutRing pct={pl.span_coverage_pct} feasible={lastResult?.status === "OPTIMAL"} label="Span Covered" sub={`${lastResult.k_units}/${lastResult.candidate_count} used`} />}
           </div>
 
           {lastResult?.naive_overestimates && lastResult.status === "OPTIMAL" && (

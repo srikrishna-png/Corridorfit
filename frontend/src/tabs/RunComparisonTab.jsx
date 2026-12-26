@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Award, GitCompare, RefreshCw } from "lucide-react";
-import { apiFetch } from "../api/client.js";
+import { Award, Download, GitCompare, RefreshCw } from "lucide-react";
+import { apiFetch, csvSafe, downloadTextFile } from "../api/client.js";
 import { ErrorBanner, StatusPill } from "../components/Shared.jsx";
 
 export default function RunComparisonTab({ lastResult }) {
@@ -40,6 +40,13 @@ export default function RunComparisonTab({ lastResult }) {
   const binCmp = lastResult?.solve;
   const liveSpeedup = linCmp && binCmp?.feasible_calls ? (linCmp.feasible_calls / binCmp.feasible_calls).toFixed(1) : null;
 
+  const exportCsv = () => {
+    if (!chosen.length) return;
+    const hdr = "run_id,name,algorithm,status,candidate_count,k_units,optimal_spacing,coverage_pct,feasible_calls,total_solve_ms,p95_check_ms,solves_per_sec,peak_mem_kb\n";
+    const rows = chosen.map((r) => [r.run_id, r.name, r.algorithm, r.status, r.candidate_count, r.k_units, r.optimal_spacing, r.coverage_pct, r.feasible_calls, r.total_solve_ms, r.p95_check_ms, r.solves_per_sec, r.peak_mem_kb].map(csvSafe).join(",")).join("\n");
+    downloadTextFile("corridorfit_run_comparison.csv", hdr + rows, "text/csv");
+  };
+
   return (
     <div className="space-y-4">
       <ErrorBanner message={error} onDismiss={() => setError("")} />
@@ -65,7 +72,14 @@ export default function RunComparisonTab({ lastResult }) {
             ].map((row) => {
               const denom = Math.max(1, binCmp.feasible_calls, linCmp.feasible_calls);
               const pct = Math.max(4, (row.calls / denom) * 100);
-              return (
+              const exportCsv = () => {
+    if (!chosen.length) return;
+    const hdr = "run_id,name,algorithm,status,candidate_count,k_units,optimal_spacing,coverage_pct,feasible_calls,total_solve_ms,p95_check_ms,solves_per_sec,peak_mem_kb\n";
+    const rows = chosen.map((r) => [r.run_id, r.name, r.algorithm, r.status, r.candidate_count, r.k_units, r.optimal_spacing, r.coverage_pct, r.feasible_calls, r.total_solve_ms, r.p95_check_ms, r.solves_per_sec, r.peak_mem_kb].map(csvSafe).join(",")).join("\n");
+    downloadTextFile("corridorfit_run_comparison.csv", hdr + rows, "text/csv");
+  };
+
+  return (
                 <div key={row.label} className="rounded-xl surface-subtle p-3.5 space-y-2 border border-[var(--border-color)]/70">
                   <div className="flex items-center justify-between">
                     <span className="font-bold">{row.label}</span>
@@ -92,7 +106,12 @@ export default function RunComparisonTab({ lastResult }) {
             <h3 className="text-sm font-bold">Compare Saved Runs (pick 2–4)</h3>
             <p className="text-xs text-[var(--text-secondary)]">Select runs from Optimizer executions to inspect deltas in checks, optimal spacing, coverage, and time.</p>
           </div>
-          <button type="button" onClick={loadRuns} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-subtle border border-[var(--border-color)] text-xs font-semibold hover:opacity-85"><RefreshCw size={12} /> Refresh</button>
+          <div className="flex items-center gap-2">
+            {chosen.length > 0 && (
+              <button type="button" onClick={exportCsv} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-subtle border border-[var(--border-color)] text-xs font-semibold hover:opacity-85"><Download size={12} /> CSV</button>
+            )}
+            <button type="button" onClick={loadRuns} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-subtle border border-[var(--border-color)] text-xs font-semibold hover:opacity-85"><RefreshCw size={12} /> Refresh</button>
+          </div>
         </div>
 
         {runs.length === 0 ? (
@@ -101,7 +120,14 @@ export default function RunComparisonTab({ lastResult }) {
           <div className="flex flex-wrap gap-2">
             {runs.slice(0, 20).map((r) => {
               const active = selectedIds.includes(r.run_id);
-              return (
+              const exportCsv = () => {
+    if (!chosen.length) return;
+    const hdr = "run_id,name,algorithm,status,candidate_count,k_units,optimal_spacing,coverage_pct,feasible_calls,total_solve_ms,p95_check_ms,solves_per_sec,peak_mem_kb\n";
+    const rows = chosen.map((r) => [r.run_id, r.name, r.algorithm, r.status, r.candidate_count, r.k_units, r.optimal_spacing, r.coverage_pct, r.feasible_calls, r.total_solve_ms, r.p95_check_ms, r.solves_per_sec, r.peak_mem_kb].map(csvSafe).join(",")).join("\n");
+    downloadTextFile("corridorfit_run_comparison.csv", hdr + rows, "text/csv");
+  };
+
+  return (
                 <button key={r.run_id} type="button" onClick={() => toggle(r.run_id)} className={`px-3 py-1.5 rounded-xl text-xs border font-medium transition ${active ? "cf-gradient text-white border-transparent shadow-md" : "surface-subtle border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}>
                   {r.name} <span className="font-mono opacity-80">(K={r.k_units} · {r.feasible_calls}c)</span>
                 </button>
@@ -134,7 +160,14 @@ export default function RunComparisonTab({ lastResult }) {
               <tbody className="divide-y divide-[var(--border-color)]/50">
                 {chosen.map((r) => {
                   const isWin = r.run_id === winnerId && chosen.length > 1;
-                  return (
+                  const exportCsv = () => {
+    if (!chosen.length) return;
+    const hdr = "run_id,name,algorithm,status,candidate_count,k_units,optimal_spacing,coverage_pct,feasible_calls,total_solve_ms,p95_check_ms,solves_per_sec,peak_mem_kb\n";
+    const rows = chosen.map((r) => [r.run_id, r.name, r.algorithm, r.status, r.candidate_count, r.k_units, r.optimal_spacing, r.coverage_pct, r.feasible_calls, r.total_solve_ms, r.p95_check_ms, r.solves_per_sec, r.peak_mem_kb].map(csvSafe).join(",")).join("\n");
+    downloadTextFile("corridorfit_run_comparison.csv", hdr + rows, "text/csv");
+  };
+
+  return (
                     <tr key={r.run_id} className={isWin ? "bg-emerald-500/8" : ""}>
                       <td className="py-2 pr-2 max-w-[220px]">
                         <div className="font-semibold flex items-center gap-1.5 flex-wrap">

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { CategoryScale, Chart as ChartJS, Legend, LinearScale, LineElement, PointElement, Tooltip } from "chart.js";
 import { Line } from "react-chartjs-2";
 import { CheckCircle2, Download, Sliders, XCircle } from "lucide-react";
+import { csvSafe, downloadTextFile } from "../api/client.js";
 import { CorridorMap } from "../components/CorridorMap.jsx";
 import { DonutRing } from "../components/DonutRing.jsx";
 import { simulateCorridorJS } from "../utils/corridorSim.js";
@@ -31,12 +32,9 @@ export default function CorridorMapTab({ lastResult, dark = true }) {
 
   const exportCsv = () => {
     if (!sim?.placedPositions?.length) return;
-    const hdr = "unit_no,position,label,gap_from_prev\n";
-    const rows = sim.placedPositions.map((p, i) => [i + 1, p, `"${String(sim.placedLabels[i] || "").replaceAll('"', '""')}"`, i === 0 ? 0 : sim.gaps[i - 1]].join(",")).join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([hdr + rows], { type: "text/csv" }));
-    a.download = "corridorfit_placement.csv";
-    a.click();
+    const hdr = `unit_no,position_${unit},label,gap_from_prev_${unit}\n`;
+    const rows = sim.placedPositions.map((p, i) => [i + 1, p, sim.placedLabels[i] || "", i === 0 ? 0 : sim.gaps[i - 1]].map(csvSafe).join(",")).join("\n");
+    downloadTextFile("corridorfit_placement.csv", hdr + rows, "text/csv");
   };
 
   if (!lastResult || !positions) {
@@ -89,14 +87,14 @@ export default function CorridorMapTab({ lastResult, dark = true }) {
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-xs font-mono text-center">
-            <div className="surface-subtle rounded-xl p-2"><div className="text-[10px] text-[var(--text-secondary)]">Min Gap</div><strong>{sim?.minGap ?? "–"}</strong></div>
-            <div className="surface-subtle rounded-xl p-2"><div className="text-[10px] text-[var(--text-secondary)]">Max Gap</div><strong>{sim?.maxGap ?? "–"}</strong></div>
-            <div className="surface-subtle rounded-xl p-2"><div className="text-[10px] text-[var(--text-secondary)]">Avg Gap</div><strong>{sim?.avgGap ?? "–"}</strong></div>
+            <div className="surface-subtle rounded-xl p-2"><div className="text-[10px] text-[var(--text-secondary)]">Min Gap</div><strong>{sim?.minGap != null ? `${sim.minGap} ${unit}` : "–"}</strong></div>
+            <div className="surface-subtle rounded-xl p-2"><div className="text-[10px] text-[var(--text-secondary)]">Max Gap</div><strong>{sim?.maxGap != null ? `${sim.maxGap} ${unit}` : "–"}</strong></div>
+            <div className="surface-subtle rounded-xl p-2"><div className="text-[10px] text-[var(--text-secondary)]">Avg Gap</div><strong>{sim?.avgGap != null ? `${sim.avgGap} ${unit}` : "–"}</strong></div>
           </div>
         </div>
 
         <div className="card p-5 lg:col-span-4 flex flex-col items-center justify-center gap-2">
-          <DonutRing pct={sim?.coveragePct ?? 0} label="Span Covered" sub={`${sim?.unused ?? 0} unused spots`} size={136} />
+          <DonutRing pct={sim?.coveragePct ?? 0} feasible={!!sim?.feasible} label="Span Covered" sub={`${sim?.unused ?? 0} unused spots`} size={136} />
         </div>
       </div>
 
@@ -114,8 +112,8 @@ export default function CorridorMapTab({ lastResult, dark = true }) {
         <div className="card p-5 space-y-2">
           <h3 className="text-sm font-bold">Sensitivity Trade-Off Curve (x* vs Units K)</h3>
           <p className="text-xs text-[var(--text-secondary)]">Shows maximum minimum spacing shrinking as you add more units along the corridor.</p>
-          <div className="max-h-72">
-            <Line data={sensChart} options={{ responsive: true, scales: { y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor } }, x: { grid: { color: gridColor }, ticks: { color: tickColor } } }, plugins: { legend: { labels: { color: legendColor } } } }} />
+          <div className="relative h-64">
+            <Line data={sensChart} options={{ responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor } }, x: { grid: { color: gridColor }, ticks: { color: tickColor } } }, plugins: { legend: { labels: { color: legendColor } } } }} />
           </div>
         </div>
       )}

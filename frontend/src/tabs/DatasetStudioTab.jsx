@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Database, Edit3, Eye, Plus, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
-import { apiFetch } from "../api/client.js";
+import { AlertTriangle, CheckCircle2, Database, Download, Edit3, Eye, Plus, RefreshCw, Search, Sparkles, Trash2, Upload } from "lucide-react";
+import { apiFetch, downloadTextFile } from "../api/client.js";
 import { ErrorBanner } from "../components/Shared.jsx";
 import { detectGapAnomalies } from "../utils/anomaly.js";
+
+const SAMPLE_CORRIDOR_CSV = `label,position\nEntry Gate,0\nRest Area A,2\nSolar Plaza,5\nTransit Hub,9\nNorth Overlook,14\nTerminal B,20\n`;
 
 export default function DatasetStudioTab({ corridors, selectedId, onSelectCorridor, onRefreshCorridors, onUseInOptimizer, onDeletedActive }) {
   const [preview, setPreview] = useState(null);
@@ -26,9 +28,17 @@ export default function DatasetStudioTab({ corridors, selectedId, onSelectCorrid
 
   const [uploadK, setUploadK] = useState(3);
   const [uploadName, setUploadName] = useState("");
+  const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+
+  const filteredCorridors = search.trim()
+    ? corridors.filter((c) => {
+        const q = search.trim().toLowerCase();
+        return c.name?.toLowerCase().includes(q) || c.infra_type?.toLowerCase().includes(q) || c.corridor_id?.toLowerCase().includes(q);
+      })
+    : corridors;
 
   const loadPreview = async (cid) => {
     if (!cid) return;
@@ -266,22 +276,36 @@ export default function DatasetStudioTab({ corridors, selectedId, onSelectCorrid
           <div className="space-y-2.5">
             <h3 className="text-sm font-bold flex items-center gap-1.5"><Upload size={14} className="text-cyan-500" /> Upload CSV / JSON</h3>
             <p className="text-[var(--text-secondary)]">Single column of integers, <code>label,position</code> CSV, or JSON array (≤ 4.5 MB).</p>
-            <input value={uploadName} onChange={(e) => setUploadName(e.target.value)} placeholder="Optional preset name" className="w-full cf-input px-3 py-2" />
+            <label className="block space-y-1">
+              <span className="font-semibold text-[var(--text-secondary)]">Preset Name (optional)</span>
+              <input value={uploadName} onChange={(e) => setUploadName(e.target.value)} placeholder="Uses filename if blank" className="w-full cf-input px-3 py-2" />
+            </label>
             <label className="flex items-center justify-between gap-2">
               <span className="font-semibold text-[var(--text-secondary)]">Units (K)</span>
               <input type="number" min="2" value={uploadK} onChange={(e) => setUploadK(e.target.value)} className="w-20 cf-input px-2.5 py-1.5 font-mono" />
             </label>
           </div>
-          <label className="w-full cursor-pointer inline-flex items-center justify-center gap-2 rounded-xl border border-dashed border-cyan-500/50 bg-cyan-500/5 py-3 font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/10">
-            <Upload size={14} /> Choose CSV or JSON File
-            <input type="file" accept=".csv,.json,.txt" onChange={handleUpload} className="hidden" />
-          </label>
+          <div className="space-y-2">
+            <button type="button" onClick={() => downloadTextFile("sample_corridor.csv", SAMPLE_CORRIDOR_CSV, "text/csv")} className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl surface-subtle border border-[var(--border-color)] py-2 font-semibold hover:opacity-85">
+              <Download size={13} /> Download Sample CSV
+            </button>
+            <label className="w-full cursor-pointer inline-flex items-center justify-center gap-2 rounded-xl border border-dashed border-cyan-500/50 bg-cyan-500/5 py-3 font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/10">
+              <Upload size={14} /> Choose CSV or JSON File
+              <input type="file" accept=".csv,.json,.txt" onChange={handleUpload} className="hidden" />
+            </label>
+          </div>
         </div>
       </div>
 
       {/* Saved Corridors Table */}
       <div className="card p-5 space-y-3">
-        <h3 className="text-sm font-bold">Saved Corridors ({corridors.length})</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold">Saved Corridors ({filteredCorridors.length})</h3>
+          <div className="relative">
+            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search corridors…" className="cf-input pl-8 pr-3 py-1.5 text-xs w-52" />
+          </div>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
@@ -296,7 +320,7 @@ export default function DatasetStudioTab({ corridors, selectedId, onSelectCorrid
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-color)]/50">
-              {corridors.map((cr) => (
+              {filteredCorridors.map((cr) => (
                 <tr key={cr.corridor_id} className={preview?.corridor_id === cr.corridor_id ? "bg-indigo-500/10" : ""}>
                   <td className="py-2 pr-3 font-semibold">{cr.name}</td>
                   <td className="py-2 pr-3 text-[var(--text-secondary)]">{cr.infra_type}</td>
@@ -305,10 +329,10 @@ export default function DatasetStudioTab({ corridors, selectedId, onSelectCorrid
                   <td className="py-2 pr-3 text-right font-mono">{Number(cr.span || 0).toLocaleString()} {cr.unit || "km"}</td>
                   <td className="py-2 pr-3 font-mono text-[11px]">{cr.source}</td>
                   <td className="py-2 text-right whitespace-nowrap space-x-1">
-                    <button type="button" onClick={() => loadPreview(cr.corridor_id)} title="Preview" className="px-2 py-1 rounded-lg surface-subtle border border-[var(--border-color)] hover:opacity-80"><Eye size={12} /></button>
-                    <button type="button" onClick={() => startEdit(cr.corridor_id)} title="Edit" className="px-2 py-1 rounded-lg surface-subtle border border-[var(--border-color)] hover:opacity-80"><Edit3 size={12} /></button>
+                    <button type="button" onClick={() => loadPreview(cr.corridor_id)} aria-label={`Preview ${cr.name}`} title="Preview" className="px-2 py-1 rounded-lg surface-subtle border border-[var(--border-color)] hover:opacity-80"><Eye size={12} /></button>
+                    <button type="button" onClick={() => startEdit(cr.corridor_id)} aria-label={`Edit ${cr.name}`} title="Edit" className="px-2 py-1 rounded-lg surface-subtle border border-[var(--border-color)] hover:opacity-80"><Edit3 size={12} /></button>
                     <button type="button" onClick={() => onUseInOptimizer?.(cr.corridor_id)} className="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold hover:bg-indigo-500/25">Use</button>
-                    <button type="button" onClick={() => handleDelete(cr)} title="Delete" className="px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-500/15"><Trash2 size={12} /></button>
+                    <button type="button" onClick={() => handleDelete(cr)} aria-label={`Delete ${cr.name}`} title="Delete" className="px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-500/15"><Trash2 size={12} /></button>
                   </td>
                 </tr>
               ))}

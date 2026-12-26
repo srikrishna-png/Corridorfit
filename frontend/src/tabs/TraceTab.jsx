@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
+import { Download, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
+import { csvSafe, downloadTextFile } from "../api/client.js";
 import { RangeBar } from "../components/Shared.jsx";
 
 const ALGO_LABELS = { binary_max: "Binary Search (max, ceil-mid)", exponential_max: "Exponential + Binary (max)", linear_max: "Linear Scan (Naive)" };
@@ -34,6 +35,12 @@ export default function TraceTab({ lastResult }) {
 
   const cur = trace[Math.min(stepIdx, trace.length - 1)];
   const strip = lastResult.monotonicity_strip || [];
+  const pluralChecks = (n) => `${n} ${n === 1 ? "check" : "checks"}`;
+  const exportTraceCsv = () => {
+    const hdr = "step,lo,hi,mid,feasible,check_ms,note\n";
+    const rows = trace.map((s) => [s.step, s.lo, s.hi, s.mid, s.feasible, s.check_ms, s.note].map(csvSafe).join(",")).join("\n");
+    downloadTextFile("corridorfit_trace.csv", hdr + rows, "text/csv");
+  };
 
   return (
     <div className="space-y-4">
@@ -48,6 +55,7 @@ export default function TraceTab({ lastResult }) {
             <button type="button" onClick={() => setStepIdx((p) => Math.max(0, p - 1))} className="p-2 rounded-lg surface-subtle" title="Prev"><SkipBack size={14} /></button>
             <button type="button" onClick={() => setPlaying((p) => !p)} className="px-3.5 py-1.5 rounded-lg cf-gradient text-white text-xs font-bold inline-flex items-center gap-1.5">{playing ? <Pause size={13} /> : <Play size={13} fill="currentColor" />}{playing ? "Pause" : "Play"}</button>
             <button type="button" onClick={() => setStepIdx((p) => Math.min(trace.length - 1, p + 1))} className="p-2 rounded-lg surface-subtle" title="Next"><SkipForward size={14} /></button>
+            <button type="button" onClick={exportTraceCsv} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg surface-subtle border border-[var(--border-color)] text-xs font-semibold hover:opacity-80" title="Export Trace CSV"><Download size={12} /> CSV</button>
           </div>
         </div>
         <RangeBar lo={cur.lo} mid={cur.mid} hi={cur.hi} domainLo={lastResult.lo} domainHi={lastResult.hi} feasible={cur.feasible} />
@@ -80,7 +88,7 @@ export default function TraceTab({ lastResult }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="card p-5 space-y-2">
-          <h3 className="text-sm font-bold text-cyan-700 dark:text-cyan-400">{ALGO_LABELS[lastResult.solve.algorithm] || lastResult.solve.algorithm} ({trace.length} checks)</h3>
+          <h3 className="text-sm font-bold text-cyan-700 dark:text-cyan-400">{ALGO_LABELS[lastResult.solve.algorithm] || lastResult.solve.algorithm} ({pluralChecks(trace.length)})</h3>
           <div className="max-h-72 overflow-y-auto divide-y divide-[var(--border-color)]/50 text-xs font-mono">
             {trace.map((st, idx) => (
               <button key={st.step} type="button" onClick={() => setStepIdx(idx)} className={`w-full py-2 px-2 flex justify-between text-left rounded ${idx === stepIdx ? "bg-indigo-500/18" : "hover:bg-[var(--bg-subtle)]/60"}`}>
@@ -91,7 +99,7 @@ export default function TraceTab({ lastResult }) {
           </div>
         </div>
         <div className="card p-5 space-y-2">
-          <h3 className="text-sm font-bold text-rose-600 dark:text-rose-400">Linear Scan Baseline ({lastResult.linear_compare ? `${lastResult.linear_compare.feasible_calls} checks` : "skipped"})</h3>
+          <h3 className="text-sm font-bold text-rose-600 dark:text-rose-400">Linear Scan Baseline ({lastResult.linear_compare ? pluralChecks(lastResult.linear_compare.feasible_calls) : "skipped"})</h3>
           {lastResult.linear_compare ? (
             <div className="max-h-72 overflow-y-auto divide-y divide-[var(--border-color)]/50 text-xs font-mono">
               {linTrace.map((st) => (

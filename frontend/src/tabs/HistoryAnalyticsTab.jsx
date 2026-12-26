@@ -157,35 +157,39 @@ export default function HistoryAnalyticsTab({ dark = true, onReplay }) {
               <thead>
                 <tr className="text-left text-[var(--text-secondary)] border-b border-[var(--border-color)] whitespace-nowrap">
                   <th className="py-2 pr-2">Corridor</th>
-                  <th className="py-2 px-2">Status</th>
-                  <th className="py-2 px-2 text-right">M / K</th>
-                  <th className="py-2 px-2 text-right">x*</th>
-                  <th className="py-2 px-2 text-right">Cov</th>
-                  <th className="py-2 px-2 text-right">Checks</th>
-                  <th className="py-2 px-2 text-right">Time</th>
-                  <th className="py-2 px-2 text-right">KB</th>
-                  <th className="py-2 pl-2 text-right no-print">Actions</th>
+                  <th className="py-2 px-1.5">Status</th>
+                  <th className="py-2 px-1.5 text-right">M / K</th>
+                  <th className="py-2 px-1.5 text-right">x*</th>
+                  <th className="py-2 px-1.5 text-right">Cov</th>
+                  <th className="py-2 px-1.5 text-right">Checks</th>
+                  <th className="py-2 px-1.5 text-right">Time</th>
+                  <th className="py-2 px-1.5 text-right">p95</th>
+                  <th className="py-2 px-1.5 text-right">s/s</th>
+                  <th className="py-2 px-1.5 text-right">KB</th>
+                  <th className="py-2 pl-1.5 text-right no-print">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-color)]/50">
                 {runs.map((r) => (
                   <tr key={r.run_id}>
-                    <td className="py-2 pr-2 max-w-[200px]">
+                    <td className="py-2 pr-2 max-w-[180px]">
                       <div className="font-semibold truncate">{r.name}</div>
                       <div className="text-[10px] font-mono text-[var(--text-secondary)] truncate">{r.run_id} · {r.algorithm}</div>
                     </td>
-                    <td className="py-2 px-2 whitespace-nowrap"><StatusPill status={r.status} /></td>
-                    <td className="py-2 px-2 text-right font-mono whitespace-nowrap">{r.candidate_count} / {r.k_units}</td>
-                    <td className="py-2 px-2 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">{r.optimal_spacing ?? "INF"}</td>
-                    <td className="py-2 px-2 text-right font-mono whitespace-nowrap">{r.coverage_pct != null ? `${r.coverage_pct}%` : "–"}</td>
-                    <td className="py-2 px-2 text-right font-mono whitespace-nowrap">{r.feasible_calls}</td>
-                    <td className="py-2 px-2 text-right font-mono whitespace-nowrap">{Number(r.total_solve_ms || 0).toFixed(2)} ms</td>
-                    <td className="py-2 px-2 text-right font-mono whitespace-nowrap">{r.peak_mem_kb != null ? Number(r.peak_mem_kb).toFixed(2) : "–"}</td>
-                    <td className="py-2 pl-2 text-right whitespace-nowrap space-x-1 no-print">
-                      <button type="button" disabled={busyId === r.run_id} onClick={() => handleReplay(r.run_id)} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold hover:bg-indigo-500/25"><Play size={10} /> Replay</button>
+                    <td className="py-2 px-1.5 whitespace-nowrap"><StatusPill status={r.status} /></td>
+                    <td className="py-2 px-1.5 text-right font-mono whitespace-nowrap">{r.candidate_count} / {r.k_units}</td>
+                    <td className="py-2 px-1.5 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">{r.optimal_spacing ?? "INF"}</td>
+                    <td className="py-2 px-1.5 text-right font-mono whitespace-nowrap">{r.coverage_pct != null ? `${r.coverage_pct}%` : "–"}</td>
+                    <td className="py-2 px-1.5 text-right font-mono whitespace-nowrap">{r.feasible_calls}</td>
+                    <td className="py-2 px-1.5 text-right font-mono whitespace-nowrap">{Number(r.total_solve_ms || 0).toFixed(2)} ms</td>
+                    <td className="py-2 px-1.5 text-right font-mono whitespace-nowrap">{r.p95_check_ms != null ? Number(r.p95_check_ms).toFixed(4) : "–"}</td>
+                    <td className="py-2 px-1.5 text-right font-mono whitespace-nowrap">{r.solves_per_sec ?? "–"}</td>
+                    <td className="py-2 px-1.5 text-right font-mono whitespace-nowrap">{r.peak_mem_kb != null ? Number(r.peak_mem_kb).toFixed(2) : "–"}</td>
+                    <td className="py-2 pl-1.5 text-right whitespace-nowrap space-x-1 no-print">
+                      <button type="button" disabled={busyId === r.run_id} onClick={() => handleReplay(r.run_id)} aria-label={`Replay ${r.name}`} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold hover:bg-indigo-500/25"><Play size={10} /> Replay</button>
                       <a href={`/api/runs/${r.run_id}/export?format=json`} className="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg surface-subtle border border-[var(--border-color)] hover:opacity-80"><Download size={10} /> JSON</a>
                       <a href={`/api/runs/${r.run_id}/export?format=csv`} className="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg surface-subtle border border-[var(--border-color)] hover:opacity-80"><Download size={10} /> CSV</a>
-                      <button type="button" onClick={() => handleDelete(r.run_id)} title="Delete run" className="px-1.5 py-1 rounded-lg text-rose-500 hover:bg-rose-500/15"><Trash2 size={11} /></button>
+                      <button type="button" onClick={() => handleDelete(r.run_id)} aria-label={`Delete ${r.name}`} title="Delete run" className="px-1.5 py-1 rounded-lg text-rose-500 hover:bg-rose-500/15"><Trash2 size={11} /></button>
                     </td>
                   </tr>
                 ))}

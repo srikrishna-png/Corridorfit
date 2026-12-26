@@ -55,7 +55,11 @@ export default function DocsTab() {
   const sendRequest = async () => {
     setLoading(true); setResp(null); setStatus(""); setLatency("");
     try {
-      const parsedBody = ep.method === "POST" && bodyText.trim() ? JSON.parse(bodyText) : undefined;
+      let parsedBody;
+      if (ep.method === "POST" && bodyText.trim()) {
+        try { parsedBody = JSON.parse(bodyText); }
+        catch (parseErr) { setStatus("JSON ERROR"); setResp(`Invalid JSON body: ${parseErr.message}`); setLoading(false); return; }
+      }
       const { data, clientMs, serverTiming } = await apiFetch(ep.path, { method: ep.method, body: parsedBody });
       setStatus("200 OK");
       setLatency(`${clientMs} ms${serverTiming ? ` · ${serverTiming}` : ""}`);
@@ -103,8 +107,8 @@ export default function DocsTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-color)]/40">
-              <tr><td className="py-1 font-sans font-semibold">ThresholdFit</td><td>F…F,T…T</td><td>floor</td><td>hi = mid</td></tr>
-              <tr><td className="py-1 font-sans font-semibold">QueueFit</td><td>F…F,T…T</td><td>floor</td><td>hi = mid</td></tr>
+              <tr><td className="py-1 font-sans font-semibold"><a href="https://thresholdfit.vercel.app" target="_blank" rel="noreferrer" className="underline text-indigo-500">ThresholdFit</a></td><td>F…F,T…T</td><td>floor</td><td>hi = mid</td></tr>
+              <tr><td className="py-1 font-sans font-semibold"><a href="https://queuefit-seven.vercel.app" target="_blank" rel="noreferrer" className="underline text-cyan-500">QueueFit</a></td><td>F…F,T…T</td><td>floor</td><td>hi = mid</td></tr>
               <tr className="text-emerald-600 dark:text-emerald-400 font-bold"><td className="py-1 font-sans">CorridorFit</td><td>T…T,F…F</td><td>ceil</td><td>lo = mid</td></tr>
             </tbody>
           </table>
